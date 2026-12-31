@@ -1,0 +1,10 @@
+{
+  "testRunner": "tap",
+  "tap": { "testFiles": ["factory/test/{queue,verdict,spec,config}.test.ts"], "nodeArgs": ["--test-reporter=tap"] },
+  "plugins": ["@stryker-mutator/tap-runner"],
+  "mutate": ["factory/{queue,verdict,spec,config,agent-files}.ts"],
+  "ignorePatterns": [".claude", ".factory", "products"],
+  "reporters": ["clear-text", "progress"],
+  "coverageAnalysis": "perTest",
+  "thresholds": { "high": 95, "low": 85, "break": 85 }
+}

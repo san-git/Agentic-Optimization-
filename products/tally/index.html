@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tally</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1.25rem system-ui, sans-serif; max-width: 24rem; margin: 2rem auto; padding: 0 1rem; text-align: center; }
+  output { display: block; font-size: 6rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  button { font: inherit; width: 100%; padding: 1rem; margin-top: 1rem; touch-action: manipulation; }
+  #add { padding: 2.5rem 1rem; }
+</style>
+<h1>Tally</h1>
+<output id="count" aria-label="Count">0</output>
+<p id="notice" role="alert"></p>
+<button id="add">Add one</button>
+<button id="take">Take one away</button>
+<button id="reset">Reset</button>
+<script>
+  const key = "tally-count";
+  const element = (id) => document.getElementById(id);
+  // BigInt, because adding one to a large enough Number does nothing.
+  let count = 0n;
+
+  function show(value, notice) {
+    count = value;
+    element("count").textContent = value;
+    element("notice").textContent = notice;
+  }
+
+  function load() {
+    try {
+      const saved = localStorage.getItem(key) ?? "0";
+      // Only text that save() could have written counts as a saved count.
+      if (!/^(0|[1-9]\d*)$/.test(saved)) throw new Error("damaged");
+      show(BigInt(saved), "");
+    } catch {
+      show(0n, "The saved count could not be read, so the count starts at 0.");
+    }
+  }
+
+  function save(value) {
+    try {
+      localStorage.setItem(key, value);
+      show(value, "");
+    } catch {
+      show(value, "The count cannot be saved. Reloading the page will lose it.");
+    }
+  }
+
+  element("add").onclick = () => save(count + 1n);
+  element("take").onclick = () => save(count > 0n ? count - 1n : 0n);
+  element("reset").onclick = () => {
+    if (confirm("Set the count back to 0?")) save(0n);
+  };
+  // Another tab changed the count. Without this, the next click here would overwrite it.
+  window.addEventListener("storage", load);
+  load();
+</script>
+</html>

@@ -1,0 +1,62 @@
+name: Lander round
+on:
+  workflow_call:
+    inputs:
+      state: { type: string, default: "" }
+    outputs:
+      done: { value: "${{ jobs.plan.outputs.done }}" }
+      state: { value: "${{ jobs.record.outputs.state }}" }
+
+permissions:
+  contents: read
+
+env:
+  GIT_AUTHOR_NAME: Lander
+  GIT_AUTHOR_EMAIL: lander@users.noreply.github.com
+  GIT_COMMITTER_NAME: Lander
+  GIT_COMMITTER_EMAIL: lander@users.noreply.github.com
+
+jobs:
+  # Lander itself always runs from the trunk, never from the change it is judging.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    outputs:
+      done: ${{ steps.plan.outputs.done }}
+      sha: ${{ steps.plan.outputs.sha }}
+      state: ${{ steps.plan.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: build-by-specs, fetch-depth: 0, ssh-key: "${{ secrets.LANDER_DEPLOY_KEY }}" }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22 }
+      - id: plan
+        run: node factory/cli.ts land-plan
+        env: { LANDER_STATE: "${{ inputs.state }}" }
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.done == 'false'
+    uses: ./.github/workflows/test-commit.yml
+    with: { sha: "${{ needs.plan.outputs.sha }}" }
+
+  record:
+    needs: [plan, test]
+    if: always() && needs.plan.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    outputs:
+      state: ${{ steps.record.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: build-by-specs, fetch-depth: 0, ssh-key: "${{ secrets.LANDER_DEPLOY_KEY }}" }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22 }
+      - id: record
+        run: node factory/cli.ts land-record
+        env:
+          LANDER_STATE: ${{ needs.plan.outputs.state }}
+          LANDER_SHA: ${{ needs.plan.outputs.sha }}
+          LANDER_OUTCOME: ${{ needs.test.result }}

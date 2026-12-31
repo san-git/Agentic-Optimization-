@@ -1,0 +1,14 @@
+{
+  "jsPlugins": ["./factory/lint/plugin.js"],
+  "plugins": ["typescript", "unicorn", "import", "node"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "factory/product-boundary": "error",
+    "factory/every-test-runs": "error",
+    "eslint/no-empty": ["error", { "allowEmptyCatch": false }],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "import/no-cycle": "error",
+    "unicorn/consistent-function-scoping": "off"
+  }
+}

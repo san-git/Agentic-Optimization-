@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm run check)", "Bash(npm run plant-bugs)", "Bash(npm run mutate)"],
+    "deny": [
+      "Bash(git push origin build-by-specs)",
+      "Bash(git push origin build-by-specs *)",
+      "Bash(git push * build-by-specs)",
+      "Bash(git push *:build-by-specs)",
+      "Bash(git push *:refs/heads/build-by-specs)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/factory/cli.ts\" brief" }] }
+    ]
+  }
+}

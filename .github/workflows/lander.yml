@@ -1,0 +1,76 @@
+name: Lander
+on:
+  push:
+    branches: ["queue/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One Lander at a time. A push that arrives during a run waits, and the next run drains the queue.
+concurrency:
+  group: lander
+  cancel-in-progress: false
+
+jobs:
+  round-1:
+    uses: ./.github/workflows/lander-round.yml
+    secrets: inherit
+
+  round-2:
+    needs: round-1
+    if: needs.round-1.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-1.outputs.state }}" }
+    secrets: inherit
+
+  round-3:
+    needs: round-2
+    if: needs.round-2.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-2.outputs.state }}" }
+    secrets: inherit
+
+  round-4:
+    needs: round-3
+    if: needs.round-3.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-3.outputs.state }}" }
+    secrets: inherit
+
+  round-5:
+    needs: round-4
+    if: needs.round-4.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-4.outputs.state }}" }
+    secrets: inherit
+
+  round-6:
+    needs: round-5
+    if: needs.round-5.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-5.outputs.state }}" }
+    secrets: inherit
+
+  round-7:
+    needs: round-6
+    if: needs.round-6.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-6.outputs.state }}" }
+    secrets: inherit
+
+  round-8:
+    needs: round-7
+    if: needs.round-7.outputs.done == 'false'
+    uses: ./.github/workflows/lander-round.yml
+    with: { state: "${{ needs.round-7.outputs.state }}" }
+    secrets: inherit
+
+  leftover:
+    needs: round-8
+    if: needs.round-8.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::8 rounds were not enough to empty the queue. Run Lander again."
+          exit 1
